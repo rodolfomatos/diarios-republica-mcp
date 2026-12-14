@@ -2,7 +2,7 @@
 project: diarios-republica-mcp
 created: 2026-12-14
 current_sprint: sprint-00
-current_ticket: T003
+current_ticket: T004
 ---
 
 # Kanban — diarios-republica-mcp
@@ -12,8 +12,8 @@ current_ticket: T003
 |----|-------|--------|----------|--------|
 | T001 | Project scaffolding & AES init | sprint-00 | HIGH | DONE |
 | T002 | MCP server skeleton (stdio transport, initialize, tools/list) | sprint-00 | HIGH | DONE |
-| T003 | SQLite schema + migrations (acts, versions, amendments, FTS5) | sprint-00 | HIGH | IN_PROGRESS |
-| T004 | PDF download + text extraction (pdfplumber/pymupdf) | sprint-00 | HIGH | PENDING |
+| T003 | SQLite schema + migrations (acts, versions, amendments, FTS5) | sprint-00 | HIGH | DONE |
+| T004 | PDF download + text extraction (pdfplumber/pymupdf) | sprint-00 | HIGH | IN_PROGRESS |
 | T005 | Basic `search_legislation` tool (FTS5) | sprint-00 | HIGH | PENDING |
 | T006 | Basic `get_act` tool | sprint-00 | HIGH | PENDING |
 | T007 | Make check passes (lint, test, typecheck) | sprint-00 | HIGH | DONE |
@@ -25,8 +25,8 @@ current_ticket: T003
 |----|-------|--------|
 | T001 | Project scaffolding & AES init | DONE |
 | T002 | MCP server skeleton | DONE |
-| T003 | SQLite schema + migrations | IN_PROGRESS |
-| T004 | PDF download + text extraction | PENDING |
+| T003 | SQLite schema + migrations | DONE |
+| T004 | PDF download + text extraction | IN_PROGRESS |
 | T005 | Basic search_legislation tool | PENDING |
 | T006 | Basic get_act tool | PENDING |
 | T007 | Make check passes | DONE |
@@ -49,4 +49,5 @@ current_ticket: T003
 |----|-------|-----------|
 | T001 | Project scaffolding & AES init | 2026-12-14 |
 | T002 | MCP server skeleton (stdio transport, initialize, tools/list) | 2026-12-14 |
+| T003 | SQLite schema + migrations (acts, versions, amendments, FTS5) | 2026-12-14 |
 | T007 | Make check passes (lint, test, typecheck) | 2026-12-14 |
