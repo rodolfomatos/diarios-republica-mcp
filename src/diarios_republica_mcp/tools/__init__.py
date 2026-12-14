@@ -4,6 +4,7 @@ MCP tools for Diários da República.
 
 from __future__ import annotations
 
+from diarios_republica_mcp.tools.get_act import get_act
 from diarios_republica_mcp.tools.schemas import (
     ActVersionInfo,
     ChangeFeedItem,
@@ -40,4 +41,5 @@ __all__ = [
     "ExportCorpusRequest",
     "ExportCorpusResponse",
     "search_legislation",
+    "get_act",
 ]

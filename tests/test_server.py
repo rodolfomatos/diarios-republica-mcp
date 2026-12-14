@@ -73,17 +73,23 @@ class TestToolsList:
     """Tests for tools/list endpoint."""
 
     @pytest.mark.asyncio
-    async def test_list_tools_returns_search_tool(self) -> None:
-        """tools/list should return search_legislation tool."""
+    async def test_list_tools_returns_both_tools(self) -> None:
+        """tools/list should return both search_legislation and get_act tools."""
         mock_context = MagicMock()
         mock_params = None
 
         result = await handle_list_tools(mock_context, mock_params)
 
         assert isinstance(result, ListToolsResult)
-        assert len(result.tools) == 1
-        assert result.tools[0].name == "search_legislation"
-        assert "Search Diários da República" in result.tools[0].description
+        assert len(result.tools) == 2
+        tool_names = {tool.name for tool in result.tools}
+        assert tool_names == {"search_legislation", "get_act"}
+        # Verify search_legislation
+        search_tool = next(t for t in result.tools if t.name == "search_legislation")
+        assert "Search Diários da República" in search_tool.description
+        # Verify get_act
+        get_act_tool = next(t for t in result.tools if t.name == "get_act")
+        assert "Get full act" in get_act_tool.description
 
 
 class TestServerInstance:

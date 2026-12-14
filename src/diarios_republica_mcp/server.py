@@ -34,8 +34,8 @@ from mcp.types import (
 )
 
 from diarios_republica_mcp.config import get_settings
-from diarios_republica_mcp.tools import search_legislation
-from diarios_republica_mcp.tools.schemas import SearchLegislationRequest
+from diarios_republica_mcp.tools import get_act, search_legislation
+from diarios_republica_mcp.tools.schemas import GetActRequest, SearchLegislationRequest
 
 # Configure structlog for JSON output to stderr
 structlog.configure(
@@ -128,6 +128,26 @@ TOOLS = [
             "required": ["query"],
         },
     ),
+    Tool(
+        name="get_act",
+        description="Get full act by DRE ID, ELI URI, or number (e.g., '12/2024')",
+        inputSchema={
+            "type": "object",
+            "properties": {
+                "identifier": {
+                    "type": "string",
+                    "description": "Act identifier: DRE ID, ELI URI, or number (e.g., '12/2024')",
+                    "minLength": 1,
+                },
+                "version": {
+                    "type": "string",
+                    "description": "Specific version date (YYYY-MM-DD) or 'latest'",
+                    "pattern": "^(latest|\\d{4}-\\d{2}-\\d{2})$",
+                },
+            },
+            "required": ["identifier"],
+        },
+    ),
 ]
 
 
@@ -167,6 +187,60 @@ async def handle_call_tool(
             )
         except Exception as e:
             logger.exception("tool_error", tool="search_legislation", error=str(e))
+            return CallToolResult(
+                content=[
+                    TextContent(
+                        type="text",
+                        text=json.dumps(
+                            {
+                                "error": {
+                                    "code": "INTERNAL_ERROR",
+                                    "message": str(e),
+                                }
+                            }
+                        ),
+                    )
+                ],
+                isError=True,
+            )
+
+    if name == "get_act":
+        try:
+            request = GetActRequest(**(arguments or {}))
+            result = await get_act(
+                identifier=request.identifier,
+                version=request.version,
+            )
+            return CallToolResult(
+                content=[
+                    TextContent(
+                        type="text",
+                        text=result.model_dump_json(indent=2),
+                    )
+                ]
+            )
+        except ValueError as e:
+            # NOT_FOUND or AMBIGUOUS
+            error_code = "NOT_FOUND" if "not found" in str(e).lower() else "AMBIGUOUS"
+            logger.warning("tool_error", tool="get_act", error=str(e), code=error_code)
+            return CallToolResult(
+                content=[
+                    TextContent(
+                        type="text",
+                        text=json.dumps(
+                            {
+                                "error": {
+                                    "code": error_code,
+                                    "message": str(e),
+                                }
+                            }
+                        ),
+                    )
+                ],
+                isError=True,
+            )
+        except Exception as e:
+            logger.exception("tool_error", tool="get_act", error=str(e))
             return CallToolResult(
                 content=[
                     TextContent(

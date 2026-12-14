@@ -2,7 +2,7 @@
 project: diarios-republica-mcp
 created: 2026-12-14
 current_sprint: sprint-00
-current_ticket: T005
+current_ticket: T006
 ---
 
 # Kanban — diarios-republica-mcp
@@ -14,8 +14,8 @@ current_ticket: T005
 | T002 | MCP server skeleton (stdio transport, initialize, tools/list) | sprint-00 | HIGH | DONE |
 | T003 | SQLite schema + migrations (acts, versions, amendments, FTS5) | sprint-00 | HIGH | DONE |
 | T004 | PDF download + text extraction (pdfplumber/pymupdf) | sprint-00 | HIGH | DONE |
-| T005 | Basic `search_legislation` tool (FTS5) | sprint-00 | HIGH | IN_PROGRESS |
-| T006 | Basic `get_act` tool | sprint-00 | HIGH | PENDING |
+| T005 | Basic `search_legislation` tool (FTS5) | sprint-00 | HIGH | DONE |
+| T006 | Basic `get_act` tool | sprint-00 | HIGH | IN_PROGRESS |
 | T007 | Make check passes (lint, test, typecheck) | sprint-00 | HIGH | DONE |
 
 ## Sprint 00 — Foundation (Week 1)
@@ -27,8 +27,8 @@ current_ticket: T005
 | T002 | MCP server skeleton | DONE |
 | T003 | SQLite schema + migrations | DONE |
 | T004 | PDF download + text extraction | DONE |
-| T005 | Basic search_legislation tool | IN_PROGRESS |
-| T006 | Basic get_act tool | PENDING |
+| T005 | Basic search_legislation tool | DONE |
+| T006 | Basic get_act tool | IN_PROGRESS |
 | T007 | Make check passes | DONE |
 
 ## Sprint 01 — Core Ingestion (Week 2)
@@ -51,4 +51,5 @@ current_ticket: T005
 | T002 | MCP server skeleton (stdio transport, initialize, tools/list) | 2026-12-14 |
 | T003 | SQLite schema + migrations (acts, versions, amendments, FTS5) | 2026-12-14 |
 | T004 | PDF download + text extraction (pdfplumber/pymupdf) | 2026-12-14 |
+| T005 | Basic search_legislation tool (FTS5) | 2026-12-14 |
 | T007 | Make check passes (lint, test, typecheck) | 2026-12-14 |
