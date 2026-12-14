@@ -1,8 +1,10 @@
+README.md
 pyproject.toml
 src/__init__.py
 src/main.py
 src/diarios_republica_mcp/__init__.py
 src/diarios_republica_mcp/config.py
+src/diarios_republica_mcp/py.typed
 src/diarios_republica_mcp/server.py
 src/diarios_republica_mcp.egg-info/PKG-INFO
 src/diarios_republica_mcp.egg-info/SOURCES.txt
@@ -10,9 +12,13 @@ src/diarios_republica_mcp.egg-info/dependency_links.txt
 src/diarios_republica_mcp.egg-info/requires.txt
 src/diarios_republica_mcp.egg-info/top_level.txt
 src/diarios_republica_mcp/db/__init__.py
+src/diarios_republica_mcp/db/models.py
+src/diarios_republica_mcp/db/migrations/env.py
+src/diarios_republica_mcp/db/migrations/versions/8ef684f10dc3_initial_schema_acts_versions_amendments_.py
 src/diarios_republica_mcp/ingestion/__init__.py
 src/diarios_republica_mcp/models/__init__.py
 src/diarios_republica_mcp/tools/__init__.py
 tests/test_config.py
+tests/test_db.py
 tests/test_main.py
 tests/test_server.py

@@ -7,7 +7,8 @@ Defines the ORM models for acts, versions, amendments, and sync logs.
 from __future__ import annotations
 
 import enum
-from datetime import datetime
+from datetime import date, datetime
+from typing import Any, Optional
 
 from sqlalchemy import (
     JSON,
@@ -22,12 +23,15 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
 )
-from sqlalchemy.orm import declarative_base, relationship
-
-Base = declarative_base()
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
-class ActType(enum.StrEnum):
+class Base(DeclarativeBase):
+    """Base class for SQLAlchemy models."""
+    pass
+
+
+class ActType(str, enum.Enum):
     """Types of legislative acts."""
 
     DECRETO_LEI = "DECRETO_LEI"
@@ -43,14 +47,14 @@ class ActType(enum.StrEnum):
     OUTRO = "OUTRO"
 
 
-class Series(enum.StrEnum):
+class Series(str, enum.Enum):
     """Diário da República series."""
 
     SERIE_I = "SERIE_I"
     SERIE_II = "SERIE_II"
 
 
-class ActStatus(enum.StrEnum):
+class ActStatus(str, enum.Enum):
     """Current status of an act."""
 
     IN_FORCE = "IN_FORCE"
@@ -60,7 +64,7 @@ class ActStatus(enum.StrEnum):
     SUPERSEDED = "SUPERSEDED"
 
 
-class AmendmentType(enum.StrEnum):
+class AmendmentType(str, enum.Enum):
     """Types of amendments between acts."""
 
     ALTERA = "ALTERA"
@@ -77,45 +81,47 @@ class Act(Base):
 
     __tablename__ = "acts"
 
-    id = Column(Integer, primary_key=True, autoincrement=True)
-    dre_id = Column(String, unique=True, nullable=False, index=True)
-    eli_uri = Column(String, unique=True, nullable=False, index=True)
-    number = Column(String, nullable=False, index=True)  # e.g., "12/2024"
-    type = Column(Enum(ActType), nullable=False, index=True)
-    series = Column(Enum(Series), nullable=False, index=True)
-    date_publication = Column(Date, nullable=False, index=True)
-    date_entry_force = Column(Date, nullable=True)
-    title = Column(String, nullable=False)
-    summary = Column(Text, nullable=True)
-    pages_start = Column(Integer, nullable=True)
-    pages_end = Column(Integer, nullable=True)
-    signatories = Column(JSON, nullable=True)  # list of {"name": str, "role": str}
-    keywords = Column(JSON, nullable=True)  # list of strings
-    eurovoc_descriptors = Column(JSON, nullable=True)  # list of EuroVoc codes
-    legal_basis = Column(JSON, nullable=True)  # list of strings
-    status = Column(
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    dre_id: Mapped[str] = mapped_column(String, unique=True, nullable=False, index=True)
+    eli_uri: Mapped[str] = mapped_column(String, unique=True, nullable=False, index=True)
+    number: Mapped[str] = mapped_column(String, nullable=False, index=True)
+    type: Mapped[ActType] = mapped_column(Enum(ActType), nullable=False, index=True)
+    series: Mapped[Series] = mapped_column(Enum(Series), nullable=False, index=True)
+    date_publication: Mapped[date] = mapped_column(Date, nullable=False, index=True)
+    date_entry_force: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    title: Mapped[str] = mapped_column(String, nullable=False)
+    summary: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    pages_start: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    pages_end: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    signatories: Mapped[Optional[Any]] = mapped_column(JSON, nullable=True)
+    keywords: Mapped[Optional[Any]] = mapped_column(JSON, nullable=True)
+    eurovoc_descriptors: Mapped[Optional[Any]] = mapped_column(JSON, nullable=True)
+    legal_basis: Mapped[Optional[Any]] = mapped_column(JSON, nullable=True)
+    status: Mapped[ActStatus] = mapped_column(
         Enum(ActStatus), nullable=False, default=ActStatus.IN_FORCE, index=True
     )
-    pdf_url = Column(String, nullable=False)
-    html_url = Column(String, nullable=False)
-    raw_text = Column(Text, nullable=False)
-    structured_content = Column(JSON, nullable=True)
-    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
-    updated_at = Column(
+    pdf_url: Mapped[str] = mapped_column(String, nullable=False)
+    html_url: Mapped[str] = mapped_column(String, nullable=False)
+    raw_text: Mapped[str] = mapped_column(Text, nullable=False)
+    structured_content: Mapped[Optional[Any]] = mapped_column(JSON, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=datetime.utcnow, nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
         DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False
     )
 
     # Relationships
-    versions = relationship(
+    versions: Mapped[list["ActVersion"]] = relationship(
         "ActVersion", back_populates="act", cascade="all, delete-orphan"
     )
-    amendments_as_source = relationship(
+    amendments_as_source: Mapped[list["Amendment"]] = relationship(
         "Amendment",
         foreign_keys="Amendment.source_act_id",
         back_populates="source_act",
         cascade="all, delete-orphan",
     )
-    amendments_as_target = relationship(
+    amendments_as_target: Mapped[list["Amendment"]] = relationship(
         "Amendment",
         foreign_keys="Amendment.target_act_id",
         back_populates="target_act",
@@ -139,15 +145,19 @@ class ActVersion(Base):
 
     __tablename__ = "act_versions"
 
-    id = Column(Integer, primary_key=True, autoincrement=True)
-    act_id = Column(Integer, ForeignKey("acts.id", ondelete="CASCADE"), nullable=False, index=True)
-    version_date = Column(Date, nullable=False)
-    changelog = Column(Text, nullable=True)
-    raw_text = Column(Text, nullable=False)
-    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    act_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("acts.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    version_date: Mapped[date] = mapped_column(Date, nullable=False)
+    changelog: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    raw_text: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=datetime.utcnow, nullable=False
+    )
 
     # Relationship
-    act = relationship("Act", back_populates="versions")
+    act: Mapped["Act"] = relationship("Act", back_populates="versions")
 
     __table_args__ = (
         Index("ix_act_versions_act_date", "act_id", "version_date"),
@@ -163,24 +173,26 @@ class Amendment(Base):
 
     __tablename__ = "amendments"
 
-    id = Column(Integer, primary_key=True, autoincrement=True)
-    source_act_id = Column(
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    source_act_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("acts.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    target_act_id = Column(
+    target_act_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("acts.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    amendment_type = Column(Enum(AmendmentType), nullable=False)
-    source_article = Column(String, nullable=True)
-    target_article = Column(String, nullable=True)
-    description = Column(Text, nullable=True)
-    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    amendment_type: Mapped[AmendmentType] = mapped_column(Enum(AmendmentType), nullable=False)
+    source_article: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    target_article: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=datetime.utcnow, nullable=False
+    )
 
     # Relationships
-    source_act = relationship(
+    source_act: Mapped["Act"] = relationship(
         "Act", foreign_keys=[source_act_id], back_populates="amendments_as_source"
     )
-    target_act = relationship(
+    target_act: Mapped["Act"] = relationship(
         "Act", foreign_keys=[target_act_id], back_populates="amendments_as_target"
     )
 
@@ -198,17 +210,19 @@ class SyncLog(Base):
 
     __tablename__ = "sync_log"
 
-    id = Column(Integer, primary_key=True, autoincrement=True)
-    sync_type = Column(String, nullable=False)  # "daily", "backfill", "manual"
-    started_at = Column(DateTime, default=datetime.utcnow, nullable=False)
-    completed_at = Column(DateTime, nullable=True)
-    status = Column(String, nullable=False)  # "running", "completed", "failed"
-    acts_processed = Column(Integer, default=0)
-    acts_created = Column(Integer, default=0)
-    acts_updated = Column(Integer, default=0)
-    acts_failed = Column(Integer, default=0)
-    error_message = Column(Text, nullable=True)
-    sync_metadata = Column(JSON, nullable=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    sync_type: Mapped[str] = mapped_column(String, nullable=False)
+    started_at: Mapped[datetime] = mapped_column(
+        DateTime, default=datetime.utcnow, nullable=False
+    )
+    completed_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    status: Mapped[str] = mapped_column(String, nullable=False)
+    acts_processed: Mapped[int] = mapped_column(Integer, default=0)
+    acts_created: Mapped[int] = mapped_column(Integer, default=0)
+    acts_updated: Mapped[int] = mapped_column(Integer, default=0)
+    acts_failed: Mapped[int] = mapped_column(Integer, default=0)
+    error_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    sync_metadata: Mapped[Optional[Any]] = mapped_column(JSON, nullable=True)
 
     __table_args__ = (
         Index("ix_sync_log_started", "started_at"),

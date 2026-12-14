@@ -75,7 +75,9 @@ async def run_async_migrations() -> None:
         configuration = {}
 
     # Ensure sqlalchemy.url is in configuration
-    configuration["sqlalchemy.url"] = config.get_main_option("sqlalchemy.url")
+    sqlalchemy_url = config.get_main_option("sqlalchemy.url")
+    if sqlalchemy_url is not None:
+        configuration["sqlalchemy.url"] = sqlalchemy_url
 
     connectable = async_engine_from_config(
         configuration,

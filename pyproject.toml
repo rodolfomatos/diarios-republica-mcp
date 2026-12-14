@@ -63,10 +63,10 @@ preview = true
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "N", "UP", "B", "C4", "T20", "PTH", "PD", "PGH", "PL", "TRY", "NPY", "RSE", "SIM", "TID", "ARG", "ERA", "PT"]
-ignore = ["S101", "PTH118", "PTH123", "ARG001", "ARG002", "PLR6301", "TRY003", "TRY004", "EM101", "EM102", "SUB001", "PIE801", "S101", "PLR0915", "PLR0914", "PLR1701", "PLR1732", "PLR2004", "PT004", "SUB001", "PIE801", "PLR1732", "TRY002", "TRY003", "TRY004", "EM101", "EM102", "SUB001", "PIE801", "PLR1732", "S101"]
+ignore = ["S101", "PTH118", "PTH123", "ARG001", "ARG002", "PLR6301", "TRY002", "TRY003", "TRY004", "EM101", "EM102", "S101", "PLR0915", "PLR0914", "PLR1701", "PLR2004", "PT004"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/*" = ["TRY003", "TRY004", "EM101", "EM102", "SUB001", "PIE801", "PLR0915", "PLR0914", "PLR1701", "PLR1732", "PLR2004", "PT004", "S101", "PLW0603", "E501", "PTH118", "PTH123", "ARG001", "ARG002", "TRY002", "TRY003", "TRY004", "EM101", "EM102", "SUB001", "PIE801", "PLR1732"]
+"tests/*" = ["S101", "PLW0603", "E501", "PTH118", "PTH123", "ARG001", "ARG002"]
 "src/diarios_republica_mcp/db/migrations/*" = ["E501", "UP006", "UP035", "PGH004", "PTH118", "PTH123", "ARG001", "ARG002", "PLR6301", "TRY003", "TRY004", "EM101", "EM102", "SUB001", "PIE801", "PLR0915", "PLR0914", "PLR1701", "PLR1732", "PLR2004", "PT004", "S101"]
 "src/diarios_republica_mcp/db/models.py" = ["UP006", "UP035", "PGH004", "E501"]
 "src/diarios_republica_mcp/db/__init__.py" = ["PLW0603", "E501"]
@@ -85,9 +85,9 @@ disallow_incomplete_defs = true
 check_untyped_defs = true
 no_implicit_optional = true
 python_version = "3.11"
-namespace_packages = true
 show_error_codes = true
 pretty = true
+namespace_packages = true
 
 [[tool.mypy.overrides]]
 module = [
@@ -97,6 +97,7 @@ module = [
     "lxml.*",
     "diarios_republica_mcp.config",
     "structlog",
+    "diarios_republica_mcp.db.models",
 ]
 ignore_missing_imports = true
 
