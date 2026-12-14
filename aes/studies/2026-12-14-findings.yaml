@@ -1,0 +1,138 @@
+schema: aes-study-findings-v1
+recall:
+  verdict: knowledge
+  shadow_docs:
+    - SD-2026-12-14-001
+    - SD-2026-12-14-002
+  model: nemotron-3-ultra-550b-a55b
+  date: 2026-12-14
+findings:
+  - id: F-01
+    lenses: [security, correctness]
+    severity: MAJOR
+    statement: "PDF parser uses pymupdf as primary but pdfplumber as fallback; both have known issues with multi-column PDFs and scanned documents which are common in Diários da República"
+    evidence_kind: file
+    evidence: "src/diarios_republica_mcp/ingestion/pdf_parser.py:86"
+    closure_condition: "auto:cd /opt/ai/diarios-republica-mcp && python3 -c \"import fitz; import pdfplumber; print('OK')\""
+    falsifier: "Both parsers handle multi-column and scanned PDFs correctly with >95% accuracy on sample DRE PDFs"
+    ticket:
+      type: fix
+      title: "Improve PDF parser robustness for multi-column and scanned DRE PDFs"
+    duplicate_of: ""
+
+  - id: F-02
+    lenses: [security, performance]
+    severity: MAJOR
+    statement: "HTTP client lacks proper timeout configuration for dre.pt requests; only request timeout is set, no connect/read timeout separation"
+    evidence_kind: file
+    evidence: "src/diarios_republica_mcp/ingestion/pdf_downloader.py:31"
+    closure_condition: "auto:cd /opt/ai/diarios-republica-mcp && grep -n 'timeout' src/diarios_republica_mcp/ingestion/pdf_downloader.py"
+    falsifier: "HTTP client has separate connect and read timeouts configured"
+    ticket:
+      type: fix
+      title: "Add separate connect/read timeouts for dre.pt HTTP client"
+    duplicate_of: ""
+
+  - id: F-03
+    lenses: [correctness, architecture]
+    severity: MINOR
+    statement: "FTS5 search uses BM25 ranking but converts to 0-1 score with 1/(1+|rank|) which inverts the natural BM25 ordering (negative ranks = better matches become lower scores)"
+    evidence_kind: file
+    evidence: "src/diarios_republica_mcp/tools/search.py:165"
+    closure_condition: "auto:cd /opt/ai/diarios-republica-mcp && grep -n '1.0 / (1.0 + abs' src/diarios_republica_mcp/tools/search.py"
+    falsifier: "BM25 ranking produces higher scores for better matches"
+    ticket:
+      type: fix
+      title: "Fix BM25 score conversion to preserve ranking order"
+    duplicate_of: ""
+
+  - id: F-04
+    lenses: [security, correctness]
+    severity: MAJOR
+    statement: "get_act tool for number identifiers without version returns latest act silently instead of raising AMBIGUOUS error, potentially returning wrong act for identifiers matching multiple acts"
+    evidence_kind: file
+    evidence: "src/diarios_republica_mcp/tools/get_act.py:116"
+    closure_condition: "auto:cd /opt/ai/diarios-republica-mcp && grep -n 'if len(acts) > 1' src/diarios_republica_mcp/tools/get_act.py"
+    falsifier: "Ambiguous number identifiers raise AMBIGUOUS error instead of returning latest"
+    ticket:
+      type: fix
+      title: "Make get_act raise AMBIGUOUS for ambiguous number identifiers"
+    duplicate_of: ""
+
+  - id: F-05
+    lenses: [security, performance]
+    severity: MINOR
+    statement: "Rate limiter uses simple token bucket but doesn't persist across restarts; sync process will reset rate limiting on each run"
+    evidence_kind: file
+    evidence: "src/diarios_republica_mcp/ingestion/pdf_downloader.py:22"
+    closure_condition: "auto:cd /opt/ai/diarios-republica-mcp && grep -n 'class RateLimiter' src/diarios_republica_mcp/ingestion/pdf_downloader.py"
+    falsifier: "Rate limiter state persists across process restarts"
+    ticket:
+      type: fix
+      title: "Persist rate limiter state across sync runs"
+    duplicate_of: ""
+
+  - id: F-06
+    lenses: [performance, architecture]
+    severity: MINOR
+    statement: "Search tool joins acts_fts with acts table but doesn't use covering index; could be optimized with covering index on acts_fts"
+    evidence_kind: file
+    evidence: "src/diarios_republica_mcp/tools/search.py:130"
+    closure_condition: "auto:cd /opt/ai/diarios-republica-mcp && grep -n 'JOIN acts' src/diarios_republica_mcp/tools/search.py"
+    falsifier: "Query plan shows index-only scan on acts_fts"
+    ticket:
+      type: fix
+      title: "Optimize FTS5 search query with covering index"
+    duplicate_of: ""
+
+  - id: F-07
+    lenses: [correctness, documentation]
+    severity: MINOR
+    statement: "Legal domain filter in search_legislation is implemented but not connected to database schema; legal_domain column doesn't exist in acts table"
+    evidence_kind: file
+    evidence: "src/diarios_republica_mcp/tools/search.py:97"
+    closure_condition: "auto:cd /opt/ai/diarios-republica-mcp && grep -n 'legal_domain' src/diarios_republica_mcp/db/models.py"
+    falsifier: "acts table has legal_domain column populated from EuroVoc/CLERI"
+    ticket:
+      type: fix
+      title: "Add legal_domain column to acts table and populate from EuroVoc/CLERI"
+    duplicate_of: ""
+
+  - id: F-08
+    lenses: [security, operations]
+    severity: MAJOR
+    statement: "No health check endpoint for MCP server; cannot monitor server status in production deployments"
+    evidence_kind: file
+    evidence: "src/diarios_republica_mcp/server.py:140"
+    closure_condition: "auto:cd /opt/ai/diarios-republica-mcp && grep -n 'health' src/diarios_republica_mcp/server.py"
+    falsifier: "MCP server has /health endpoint returning server status"
+    ticket:
+      type: fix
+      title: "Add health check endpoint to MCP server"
+    duplicate_of: ""
+
+  - id: F-09
+    lenses: [correctness, testing]
+    severity: MINOR
+    statement: "Tests for get_act tool use mock sessions but don't test version parameter with specific date; version parameter logic untested"
+    evidence_kind: file
+    evidence: "tests/test_get_act.py:150"
+    closure_condition: "auto:cd /opt/ai/diarios-republica-mcp && grep -n 'version' tests/test_get_act.py"
+    falsifier: "Tests cover version parameter with specific date and 'latest'"
+    ticket:
+      type: fix
+      title: "Add tests for get_act version parameter with specific dates"
+    duplicate_of: ""
+
+  - id: F-10
+    lenses: [architecture, maintainability]
+    severity: MINOR
+    statement: "Search tool has legal_domain filter in schema but implementation skips it with comment; incomplete feature"
+    evidence_kind: file
+    evidence: "src/diarios_republica_mcp/tools/search.py:97"
+    closure_condition: "auto:cd /opt/ai/diarios-republica-mcp && grep -n 'legal_domain' src/diarios_republica_mcp/tools/search.py"
+    falsifier: "legal_domain filter is fully implemented and tested"
+    ticket:
+      type: fix
+      title: "Complete legal_domain filter implementation in search_legislation"
+    duplicate_of: ""
