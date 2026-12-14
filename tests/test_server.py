@@ -73,15 +73,17 @@ class TestToolsList:
     """Tests for tools/list endpoint."""
 
     @pytest.mark.asyncio
-    async def test_list_tools_returns_empty_array(self) -> None:
-        """tools/list should return empty list (skeleton phase)."""
+    async def test_list_tools_returns_search_tool(self) -> None:
+        """tools/list should return search_legislation tool."""
         mock_context = MagicMock()
         mock_params = None
 
         result = await handle_list_tools(mock_context, mock_params)
 
         assert isinstance(result, ListToolsResult)
-        assert result.tools == []
+        assert len(result.tools) == 1
+        assert result.tools[0].name == "search_legislation"
+        assert "Search Diários da República" in result.tools[0].description
 
 
 class TestServerInstance:

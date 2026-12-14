@@ -8,6 +8,7 @@ Model Context Protocol (MCP) over stdio transport.
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import signal
 import sys
@@ -19,6 +20,7 @@ from mcp.server import Server
 from mcp.server.context import ServerRequestContext
 from mcp.server.stdio import stdio_server
 from mcp.types import (
+    CallToolResult,
     Implementation,
     InitializeResult,
     ListToolsResult,
@@ -26,10 +28,14 @@ from mcp.types import (
     PromptsCapability,
     ResourcesCapability,
     ServerCapabilities,
+    TextContent,
+    Tool,
     ToolsCapability,
 )
 
 from diarios_republica_mcp.config import get_settings
+from diarios_republica_mcp.tools import search_legislation
+from diarios_republica_mcp.tools.schemas import SearchLegislationRequest
 
 # Configure structlog for JSON output to stderr
 structlog.configure(
@@ -47,13 +53,153 @@ structlog.configure(
 logger = structlog.get_logger(__name__)
 
 
+# Tool definitions
+TOOLS = [
+    Tool(
+        name="search_legislation",
+        description="Search Diários da República for legislation",
+        inputSchema={
+            "type": "object",
+            "properties": {
+                "query": {
+                    "type": "string",
+                    "description": "Free text search (Portuguese)",
+                    "minLength": 1,
+                    "maxLength": 500,
+                },
+                "filters": {
+                    "type": "object",
+                    "properties": {
+                        "type": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "enum": [
+                                    "DECRETO_LEI",
+                                    "LEI",
+                                    "DECRETO_REGULAMENTAR",
+                                    "PORTARIA",
+                                    "DESPACHO",
+                                    "DECLARACAO_RETIFICACAO",
+                                    "REPUBLICACAO",
+                                    "DECLARACAO",
+                                    "RESOLUCAO",
+                                    "REGULAMENTO",
+                                    "OUTRO",
+                                ],
+                            },
+                        },
+                        "series": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "enum": ["SERIE_I", "SERIE_II"],
+                            },
+                        },
+                        "date_from": {"type": "string", "format": "date"},
+                        "date_to": {"type": "string", "format": "date"},
+                        "status": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "enum": [
+                                    "IN_FORCE",
+                                    "REVOKED",
+                                    "AMENDED",
+                                    "CONSOLIDATED",
+                                    "SUPERSEDED",
+                                ],
+                            },
+                        },
+                        "legal_domain": {
+                            "type": "array",
+                            "items": {"type": "string"},
+                        },
+                    },
+                },
+                "page": {"type": "integer", "minimum": 1, "default": 1},
+                "page_size": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100,
+                    "default": 20,
+                },
+            },
+            "required": ["query"],
+        },
+    ),
+]
+
+
 async def handle_list_tools(
     _context: ServerRequestContext[Any],
     _params: PaginatedRequestParams | None,
 ) -> ListToolsResult:
-    """List available tools (empty for now - T002 skeleton)."""
-    logger.info("tools.list", tool_count=0)
-    return ListToolsResult(tools=[])
+    """List available tools."""
+    logger.info("tools.list", tool_count=len(TOOLS))
+    return ListToolsResult(tools=TOOLS)
+
+
+async def handle_call_tool(
+    _context: ServerRequestContext[Any],
+    name: str,
+    arguments: dict[str, Any] | None,
+) -> CallToolResult:
+    """Handle tool calls."""
+    logger.info("tools.call", tool=name, arguments=arguments)
+
+    if name == "search_legislation":
+        try:
+            request = SearchLegislationRequest(**(arguments or {}))
+            result = await search_legislation(
+                query=request.query,
+                filters=request.filters,
+                page=request.page,
+                page_size=request.page_size,
+            )
+            return CallToolResult(
+                content=[
+                    TextContent(
+                        type="text",
+                        text=result.model_dump_json(indent=2),
+                    )
+                ]
+            )
+        except Exception as e:
+            logger.exception("tool_error", tool="search_legislation", error=str(e))
+            return CallToolResult(
+                content=[
+                    TextContent(
+                        type="text",
+                        text=json.dumps(
+                            {
+                                "error": {
+                                    "code": "INTERNAL_ERROR",
+                                    "message": str(e),
+                                }
+                            }
+                        ),
+                    )
+                ],
+                isError=True,
+            )
+
+    return CallToolResult(
+        content=[
+            TextContent(
+                type="text",
+                text=json.dumps(
+                    {
+                        "error": {
+                            "code": "TOOL_NOT_FOUND",
+                            "message": f"Tool '{name}' not found",
+                        }
+                    }
+                ),
+            )
+        ],
+        isError=True,
+    )
 
 
 async def handle_initialize(
@@ -92,8 +238,7 @@ server = Server(
     name="diarios-republica-mcp",
     version="0.1.0",
     on_list_tools=handle_list_tools,
-    # on_initialize is handled by the runner; we can't override it directly
-    # but we can use middleware or lifespan for custom init logic
+    on_call_tool=handle_call_tool,
 )
 
 
