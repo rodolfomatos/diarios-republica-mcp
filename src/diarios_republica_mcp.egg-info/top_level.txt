@@ -1,0 +1,3 @@
+__init__
+diarios_republica_mcp
+main

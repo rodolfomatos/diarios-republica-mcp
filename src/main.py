@@ -1,6 +1,10 @@
 """Main application entry point."""
-def main():
-    print("Hello from AES project!")
+
+
+def main() -> None:
+    """Entry point (placeholder)."""
+    pass
+
 
 if __name__ == "__main__":
     main()

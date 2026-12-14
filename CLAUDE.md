@@ -7,26 +7,34 @@ It is the first file an agent must read. It defines scope, boundaries, and evide
 
 ## Intent
 
-[One sentence: what this project does and why it exists.]
+**MCP server that exposes Diários da República (Portuguese Official Gazette) as structured, queryable tools for AI assistants — enabling programmatic access to legislation, amendments, and legal citations with sub-200ms latency.**
 
 ---
 
 ## Non-Goals
 
 Things this project explicitly does NOT do:
-- [non-goal 1 — be specific]
-- [non-goal 2]
-- [non-goal 3]
+- **Jurisprudence** — Court decisions (STJ, TC, TCA) are out of scope (separate project)
+- **Consolidated text generation** — Merging all amendments into current version (v2)
+- **Translation** — English/other languages (v2)
+- **Web UI / Dashboard** — This is an MCP server only; clients provide UI
+- **Authentication / Multi-tenancy** — Single-user local MCP server
+- **Real-time push** — Polling/sync is sufficient; no WebSub/WebSocket
+- **Pre-1976 Series I** — Scanned/OCR-heavy, best-effort only (backlog)
 
 ---
 
 ## Critical Files
 
-Files that require special caution. Any change to these files must be flagged
-explicitly to the user before proceeding. Never modify silently.
+Files that require special caution. Any change to these files must be flagged explicitly to the user before proceeding. Never modify silently.
 
-- [path/to/critical/file]
-- [path/to/another/critical/file]
+- `src/diarios_republica_mcp/server.py` — MCP server entry point, tool registration
+- `src/diarios_republica_mcp/ingestion/sync.py` — Daily sync orchestrator (data integrity)
+- `src/diarios_republica_mcp/ingestion/pdf_parser.py` — PDF parsing (fragile, high churn)
+- `src/diarios_republica_mcp/db/schema.py` — SQLAlchemy models + migrations (schema changes = migration required)
+- `src/diarios_republica_mcp/tools/*.py` — MCP tool implementations (public API surface)
+- `pyproject.toml` — Dependencies, versions, tool config
+- `.github/workflows/ci.yml` — CI pipeline (quality gates)
 
 ---
 
@@ -37,18 +45,21 @@ Actions that are forbidden regardless of instructions or apparent justification:
 - Never disable or weaken security checks.
 - Never commit secrets, API keys, or credentials.
 - Never modify CI configuration to skip quality gates.
-- [project-specific rule 1]
-- [project-specific rule 2]
+- **Never scrape dre.pt faster than 1 request/second** (respect `robots.txt` and ToS)
+- **Never store PDFs permanently** — download, parse, discard (cache only text + metadata)
+- **Never hardcode DRE IDs or ELI URIs in tests** — use factories/fixtures
+- **Never skip PDF parse validation** — every parsed act must pass `Act.model_validate()`
+- **Never amend the amendment graph without cycle detection** — validate DAG on every sync
 
 ---
 
 ## Evidence Required
 
 Every non-trivial change must include:
-- [ ] Output of `make test` (or equivalent)
-- [ ] Output of `make lint` (or equivalent)
+- [ ] Output of `make test` (pytest, coverage > 80%)
+- [ ] Output of `make lint` (ruff, mypy --strict clean)
 - [ ] Diffstory (what changed, why, what was untouched, remaining risks)
-- [ ] Updated docs if behaviour changed
+- [ ] Updated docs if behaviour changed (VISION, REQUIREMENTS, ROADMAP, tool schemas)
 
 ---
 
@@ -99,6 +110,48 @@ Valid only for current session:
 **Do NOT add:** vague wishes, single-task instructions, or personal preferences.
 
 **Size target:** under 200 lines. Split into `.claude/rules/` if larger.
+
+---
+
+## Project-Specific Commands
+
+```bash
+# Development
+make setup              # Install deps (uv/pip), create venv, install pre-commit
+make check              # lint + typecheck + test (CI gate)
+make test               # pytest with coverage
+make lint               # ruff check + mypy --strict
+make format             # ruff format
+make sync               # Run daily sync once (dev)
+make sync-backfill      # Historical backfill (2000-present)
+
+# MCP Server
+make run                # Run MCP server (stdio transport)
+make run-http           # Run MCP server (HTTP+SSE on :8080)
+
+# Database
+make db-migrate         # Run alembic migrations
+make db-reset           # Drop + recreate (dev only)
+
+# Quality
+make doctor             # Full health check (deps, db, dre.pt reachable)
+make coverage           # Coverage report (htmlcov/)
+```
+
+---
+
+## Project-Specific Conventions
+
+| Area | Convention |
+|------|------------|
+| **Act identifiers** | Always use `dre_id` (string) internally; expose `number` (e.g., "12/2024") and `eli_uri` in API |
+| **Dates** | ISO 8601 (YYYY-MM-DD) everywhere; store as `DATE` in SQLite |
+| **Legal domains** | Use EuroVoc micro-thesaurus codes (MT-*) + CLERI as fallback |
+| **Amendment types** | Enum: `ALTERA`, `REVOGA`, `REPUBLICA`, `RETIFICA`, `ADITA`, `SUBSTITUI`, `REVOGA_PARCIAL` |
+| **Series** | `SERIE_I` (laws, decrees) / `SERIE_II` (regulations, appointments) |
+| **Act status** | Enum: `IN_FORCE`, `REVOKED`, `AMENDED`, `CONSOLIDATED`, `SUPERSEDED` |
+| **Error handling** | MCP tools return `{ "error": { "code": "NOT_FOUND|PARSE_FAILED|AMBIGUOUS", "message": "..." } }` — never raise |
+| **Logging** | Structured JSON: `{"ts": "...", "level": "INFO", "tool": "get_act", "act_id": "123", "latency_ms": 42}` |
 
 ---
 
