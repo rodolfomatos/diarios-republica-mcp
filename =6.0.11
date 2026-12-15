@@ -1,0 +1,9 @@
+Collecting feedparser
+  Downloading feedparser-6.0.14-py3-none-any.whl.metadata (2.7 kB)
+Collecting feedparser-sgmllib<3,>=2 (from feedparser)
+  Downloading feedparser_sgmllib-2.1.0-py3-none-any.whl.metadata (926 bytes)
+Downloading feedparser-6.0.14-py3-none-any.whl (80 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 80.7/80.7 kB 6.9 MB/s eta 0:00:00
+Downloading feedparser_sgmllib-2.1.0-py3-none-any.whl (11 kB)
+Installing collected packages: feedparser-sgmllib, feedparser
+Successfully installed feedparser-6.0.14 feedparser-sgmllib-2.1.0

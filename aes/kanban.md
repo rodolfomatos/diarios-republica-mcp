@@ -1,8 +1,8 @@
 ---
 project: diarios-republica-mcp
 created: 2026-12-14
-current_sprint: sprint-00
-current_ticket: T007
+current_sprint: sprint-01
+current_ticket: T008
 ---
 
 # Kanban — diarios-republica-mcp
@@ -17,6 +17,13 @@ current_ticket: T007
 | T005 | Basic `search_legislation` tool (FTS5) | sprint-00 | HIGH | DONE |
 | T006 | Basic `get_act` tool | sprint-00 | HIGH | DONE |
 | T007 | Make check passes (lint, test, typecheck) | sprint-00 | HIGH | DONE |
+| T008 | RSS/ATOM feed parser | sprint-01 | HIGH | IN_PROGRESS |
+| T009 | HTML scrape fallback | sprint-01 | HIGH | PENDING |
+| T010 | PDF metadata extraction | sprint-01 | HIGH | PENDING |
+| T011 | Act type classification | sprint-01 | HIGH | PENDING |
+| T012 | Incremental sync orchestrator | sprint-01 | HIGH | PENDING |
+| T013 | Amendment/rectification detection | sprint-01 | HIGH | PENDING |
+| T014 | Amendment graph builder | sprint-01 | HIGH | PENDING |
 
 ## Sprint 00 — Foundation (Week 1)
 **Goal:** MCP server skeleton + local DB + one working tool
@@ -36,7 +43,7 @@ current_ticket: T007
 
 | ID | Title | Status |
 |----|-------|--------|
-| T008 | RSS/ATOM feed parser | BACKLOG |
+| T008 | RSS/ATOM feed parser | IN_PROGRESS |
 | T009 | HTML scrape fallback | BACKLOG |
 | T010 | PDF metadata extraction | BACKLOG |
 | T011 | Act type classification | BACKLOG |

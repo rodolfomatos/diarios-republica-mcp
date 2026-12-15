@@ -12,7 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from diarios_republica_mcp.db import get_database
-from diarios_republica_mcp.db.models import Act
+from diarios_republica_mcp.db.models import Act, ActVersion
 from diarios_republica_mcp.tools.schemas import (
     SearchResultItem,
 )
@@ -99,9 +99,7 @@ class GetActTool:
             try:
                 version_date = date.fromisoformat(version)
                 # Join with act_versions to get specific version
-                stmt = stmt.join(Act.versions).where(Act.versions.any(
-                    Act.version_date == version_date
-                ))
+                stmt = stmt.join(Act.versions).where(ActVersion.version_date == version_date)
             except ValueError:
                 raise ValueError(f"Invalid version date format: {version}. Use YYYY-MM-DD or 'latest'")
 

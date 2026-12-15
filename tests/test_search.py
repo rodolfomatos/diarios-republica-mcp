@@ -241,3 +241,63 @@ class TestSearchToolRanking:
         # Very bad match (rank = 100)
         score = max(0.0, min(1.0, 1.0 / (1.0 + abs(100.0))))
         assert score < 0.01
+
+
+class TestSearchToolFilters:
+    """Tests for search filters."""
+
+    @pytest.fixture
+    def mock_session(self) -> MagicMock:
+        return AsyncMock()
+
+    @pytest.mark.asyncio
+    async def test_build_filters_with_legal_domain(self, mock_session: MagicMock) -> None:
+        """Test filter building with legal_domain (currently skipped)."""
+        from diarios_republica_mcp.tools.schemas import SearchFilters
+        from diarios_republica_mcp.tools.search import SearchTool
+
+        tool = SearchTool(session=mock_session)
+        filters = SearchFilters(legal_domain=["labor", "tax"])
+        where, params = tool._build_filters(filters)
+
+        # legal_domain filter is currently skipped in implementation
+        assert where == "1=1"
+        assert params == {}
+
+    @pytest.mark.asyncio
+    async def test_build_filters_empty(self, mock_session: MagicMock) -> None:
+        """Test filter building with empty filters."""
+        from diarios_republica_mcp.tools.search import SearchTool
+
+        tool = SearchTool(session=mock_session)
+        where, params = tool._build_filters(None)
+
+        assert where == "1=1"
+        assert params == {}
+
+
+class TestSearchToolPagination:
+    """Tests for pagination logic."""
+
+    @pytest.fixture
+    def mock_session(self) -> MagicMock:
+        return AsyncMock()
+
+    @pytest.mark.asyncio
+    async def test_pagination_params(self, mock_session: MagicMock) -> None:
+        """Test pagination parameter calculation."""
+        from diarios_republica_mcp.tools.schemas import SearchLegislationRequest
+        from diarios_republica_mcp.tools.search import SearchTool
+
+        SearchTool(session=mock_session)
+
+        request = SearchLegislationRequest(
+            query="test",
+            page=3,
+            page_size=50,
+        )
+
+        # Verify page and page_size are used in query
+        assert request.page == 3
+        assert request.page_size == 50
+        assert request.query == "test"

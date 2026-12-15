@@ -211,3 +211,99 @@ class TestGetActIntegration:
 
             with pytest.raises(ValueError, match="not found"):
                 await get_act(identifier="99/9999")
+
+
+class TestGetActVersion:
+    """Tests for get_act version parameter."""
+
+    @pytest.fixture
+    def mock_session(self) -> MagicMock:
+        return AsyncMock()
+
+    @pytest.mark.asyncio
+    async def test_get_act_with_version_latest(self, mock_session: MagicMock) -> None:
+        """Test get_act with version='latest'."""
+        from datetime import date
+
+        from diarios_republica_mcp.db.models import Act, ActStatus, ActType, Series
+
+        mock_act = Act(
+            id=1,
+            dre_id="123456789",
+            eli_uri="https://dre.pt/eli/dec-lei/12/2024/01/15/p/dre",
+            number="12/2024",
+            type=ActType.DECRETO_LEI,
+            series=Series.SERIE_I,
+            date_publication=date(2024, 1, 15),
+            title="Decreto-Lei n.º 12/2024",
+            status=ActStatus.IN_FORCE,
+            pdf_url="https://dre.pt/pdf",
+            html_url="https://dre.pt/html",
+            raw_text="Full text...",
+        )
+
+        mock_session.execute = AsyncMock()
+        mock_result = MagicMock()
+        mock_result.scalars.return_value.all.return_value = [mock_act]
+        mock_session.execute.return_value = mock_result
+
+        tool = GetActTool(session=mock_session)
+        result = await tool.get_act(identifier="12/2024", version="latest")
+
+        assert isinstance(result, SearchResultItem)
+        assert result.number == "12/2024"
+
+    @pytest.mark.asyncio
+    async def test_get_act_with_specific_version(self, mock_session: MagicMock) -> None:
+        """Test get_act with specific version date."""
+        from datetime import date
+
+        from diarios_republica_mcp.db.models import (
+            Act,
+            ActStatus,
+            ActType,
+            ActVersion,
+            Series,
+        )
+
+        mock_act = Act(
+            id=1,
+            dre_id="123456789",
+            eli_uri="https://dre.pt/eli/dec-lei/12/2024/01/15/p/dre",
+            number="12/2024",
+            type=ActType.DECRETO_LEI,
+            series=Series.SERIE_I,
+            date_publication=date(2024, 1, 15),
+            title="Decreto-Lei n.º 12/2024",
+            status=ActStatus.IN_FORCE,
+            pdf_url="https://dre.pt/pdf",
+            html_url="https://dre.pt/html",
+            raw_text="Full text...",
+        )
+        mock_version = ActVersion(
+            id=1,
+            act_id=1,
+            version_date=date(2024, 6, 1),
+            changelog="Alteração do artigo 5.º",
+            raw_text="Version text...",
+        )
+        mock_act.versions = [mock_version]
+
+        mock_session.execute = AsyncMock()
+        mock_result = MagicMock()
+        mock_result.scalars.return_value.all.return_value = [mock_act]
+        mock_session.execute.return_value = mock_result
+
+        tool = GetActTool(session=mock_session)
+        result = await tool.get_act(identifier="12/2024", version="2024-06-01")
+
+        assert isinstance(result, SearchResultItem)
+        assert result.number == "12/2024"
+
+    @pytest.mark.asyncio
+    async def test_get_act_invalid_version_format(self, mock_session: MagicMock) -> None:
+        """Test get_act with invalid version format."""
+        tool = GetActTool(session=mock_session)
+
+        with pytest.raises(ValueError, match="Invalid version date format"):
+            await tool.get_act(identifier="12/2024", version="invalid-date")
